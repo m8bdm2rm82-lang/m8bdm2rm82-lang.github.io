@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Khám Phá Cánh Rừng Thiên Nhiên 3D — 10 Khu Vực</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: #fcf8f0;
+      --text-card: #24211b;
+      --subtext-card: #655d4f;
+      --border-card: rgba(34, 139, 84, 0.28);
+      --accent: #16a34a;
+      --accent-soft: rgba(22, 163, 74, 0.14);
+      --hud-bg: rgba(15, 23, 42, 0.74);
+      --hud-border: rgba(255, 255, 255, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: #070d19; color: #f8fafc;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed; inset: 0; z-index: 1;
+      touch-action: none; cursor: grab;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* INTRO OVERLAY */
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at center, rgba(15, 28, 54, 0.78) 0%, rgba(5, 10, 22, 0.94) 100%);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #intro-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro-box { max-width: 650px; }
+    .intro-tag {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(74, 222, 128, 0.16); border: 1px solid rgba(74, 222, 128, 0.4);
+      color: #86efac; font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; margin-bottom: 16px;
+    }
+    .intro-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 6vw, 50px); line-height: 1.15;
+      color: #fff; margin-bottom: 16px;
+      text-shadow: 0 4px 24px rgba(74, 222, 128, 0.25);
+    }
+    .intro-quote {
+      font-style: italic; font-size: clamp(15px, 2.5vw, 18px);
+      color: #cbd5e1; line-height: 1.6; margin-bottom: 10px;
+    }
+    .intro-sub {
+      font-size: 13px; color: #94a3b8; letter-spacing: 0.04em; margin-bottom: 28px;
+    }
+    .intro-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff; border: none; padding: 14px 30px; border-radius: 999px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 10px 25px rgba(21, 128, 61, 0.42);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(21, 128, 61, 0.55); }
+    .btn-skip {
+      background: transparent; border: none; color: #94a3b8;
+      font-size: 13px; text-decoration: underline; cursor: pointer; padding: 6px 12px;
+    }
+
+    /* TOP HUD */
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 10px;
+    }
+    .hud-brand, .hud-controls-top {
+      background: var(--hud-bg); backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border); border-radius: 14px;
+      padding: 10px 14px; pointer-events: auto;
+    }
+    .hud-brand h1 {
+      font-family: 'Playfair Display', serif; font-size: 16px; color: #fff; letter-spacing: 0.03em;
+    }
+    .hud-brand p { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+    .status-badge {
+      display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(74, 222, 128, 0.18); color: #bbf7d0; font-size: 11px; font-weight: 500;
+    }
+    .hud-controls-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn-hud {
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc; padding: 6px 10px; border-radius: 8px; font-size: 12px;
+      font-weight: 500; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-hud:hover, .btn-hud.active { background: rgba(34, 197, 94, 0.35); border-color: #4ade80; }
+
+    /* WEATHER BAR */
+    .weather-bar {
+      position: fixed; top: 88px; left: 14px; z-index: 20;
+      display: flex; gap: 6px; background: var(--hud-bg); backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border); padding: 6px; border-radius: 12px;
+    }
+    .drag-hint {
+      position: fixed; top: 132px; left: 14px; z-index: 15;
+      font-size: 11px; color: rgba(255, 255, 255, 0.85);
+      background: rgba(15, 23, 42, 0.56); padding: 4px 10px; border-radius: 8px;
+      pointer-events: none;
+    }
+
+    /* SETTINGS DRAWER */
+    #settings-panel {
+      position: fixed; top: 64px; right: 14px; z-index: 30;
+      width: min(335px, calc(100vw - 28px)); max-height: calc(100vh - 84px);
+      overflow-y: auto; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(16px);
+      border: 1px solid var(--hud-border); border-radius: 16px; padding: 16px;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    #settings-panel.collapsed { transform: translateX(115%); opacity: 0; pointer-events: none; }
+    .panel-title { font-size: 14px; font-weight: 700; color: #86efac; margin-bottom: 4px; }
+    .panel-desc { font-size: 11.5px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
+    .setting-group { margin-bottom: 14px; }
+    .setting-label { font-size: 11.5px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; display: block; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .zone-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;
+    }
+    .zone-btn {
+      text-align: left; padding: 7px 9px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f1f5f9; font-size: 11px; cursor: pointer; transition: all 0.2s;
+    }
+    .zone-btn:hover, .zone-btn.active {
+      background: rgba(34, 197, 94, 0.28); border-color: #4ade80; color: #fff;
+    }
+    .zone-btn span { display: block; font-weight: 700; color: #86efac; font-size: 10.5px; }
+
+    /* STORY & PRESENTATION CARD */
+    #story-card {
+      position: fixed; bottom: 14px; left: 14px; z-index: 25;
+      width: min(460px, calc(100vw - 28px));
+      background: var(--bg-card); color: var(--text-card);
+      border: 1px solid var(--border-card); border-radius: 18px;
+      padding: 15px 17px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      transition: background 0.3s, color 0.3s, transform 0.3s;
+    }
+    .card-header-flex {
+      display: flex; gap: 12px; align-items: center; margin-bottom: 10px;
+    }
+    .zone-thumb {
+      width: 76px; height: 62px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+      border: 1px solid var(--border-card); background: #dcfce7;
+    }
+    .card-title-wrap { flex: 1; min-width: 0; }
+    .card-meta {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 3px;
+    }
+    .card-badge {
+      background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; font-size: 10.5px;
+      white-space: nowrap;
+    }
+    .card-title {
+      font-family: 'Playfair Display', serif; font-size: 18.5px; font-weight: 700;
+      line-height: 1.25;
+    }
+    .editor-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 600; color: var(--subtext-card); margin-bottom: 5px;
+    }
+    .save-status { color: var(--accent); font-weight: 700; }
+    #speech-input {
+      width: 100%; min-height: 92px; max-height: 140px; resize: vertical;
+      border-radius: 11px; border: 1px solid var(--border-card);
+      background: rgba(255, 255, 255, 0.82); color: var(--text-card);
+      padding: 9px 11px; font-family: 'Be Vietnam Pro', sans-serif;
+      font-size: 13px; line-height: 1.55; user-select: text;
+    }
+    body.theme-dark #speech-input {
+      background: rgba(2, 6, 23, 0.65); color: #f1f5f9;
+    }
+    #speech-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .note-actions {
+      display: flex; gap: 8px; margin-top: 8px; align-items: center;
+    }
+    .btn-note {
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid var(--border-card); border-radius: 8px;
+      padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-note.secondary { background: transparent; color: var(--subtext-card); }
+
+    .card-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--border-card);
+    }
+    .nav-btn {
+      background: var(--accent); color: #fff; border: none;
+      padding: 7px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .zone-counter { font-size: 12.5px; font-weight: 700; color: var(--subtext-card); }
+
+    /* THEMES FOR STORY CARD */
+    body.theme-white {
+      --bg-card: #ffffff; --text-card: #1e293b; --subtext-card: #64748b;
+      --border-card: rgba(148, 163, 184, 0.4);
+    }
+    body.theme-dark {
+      --bg-card: rgba(15, 23, 42, 0.92); --text-card: #f1f5f9; --subtext-card: #94a3b8;
+      --border-card: rgba(255, 255, 255, 0.18);
+    }
+
+    @media (max-width: 640px) {
+      .hud-brand h1 { font-size: 14px; }
+      .weather-bar { top: 82px; }
+      .drag-hint { top: 124px; font-size: 10.5px; }
+      .zone-thumb { width: 66px; height: 54px; }
+      .card-title { font-size: 16.5px; }
+      #speech-input { min-height: 78px; max-height: 110px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTRO OVERLAY -->
+  <div id="intro-overlay">
+    <div class="intro-box">
+      <div class="intro-tag">Dự án STEM Thiên Nhiên • Bản Đồ 10 Khu Vực</div>
+      <h1 class="intro-title">Khám Phá Cánh Rừng 3D</h1>
+      <p class="intro-quote">“Mỗi đỉnh núi, dòng suối hay vòm lá xanh đều là một chương sống động của thiên nhiên.”</p>
+      <p class="intro-sub">Kéo xoay 0° – 180° đổi thời tiết • Chạm điểm mốc trên bản đồ để mở nội dung & viết bài thuyết trình</p>
+      <div class="intro-actions">
+        <button class="btn-primary" id="start-btn">Bắt đầu hành trình khám phá</button>
+        <button class="btn-skip" id="skip-btn">Bỏ qua mở đầu (Skip Intro)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D VIEWPORT -->
+  <div id="canvas-container"></div>
+
+  <!-- TOP HUD -->
+  <div class="hud-top">
+    <div class="hud-brand">
+      <h1>RỪNG THIÊN NHIÊN 3D (10 KHU)</h1>
+      <p>Bản Đồ Tương Tác • Thuyết Trình 10 Khu Vực</p>
+      <div class="status-badge" id="angle-status">0° • Mặt Sáng — Nắng Ấm Rừng Xanh</div>
+    </div>
+    <div class="hud-controls-top">
+      <button class="btn-hud" id="reset-cam-btn">Reset 0°</button>
+      <button class="btn-hud active" id="toggle-panel-btn">10 Khu & Cài đặt</button>
+    </div>
+  </div>
+
+  <!-- WEATHER QUICK SWITCH -->
+  <div class="weather-bar">
+    <button class="btn-hud active" data-angle="0">☀️ 0° Sáng</button>
+    <button class="btn-hud" data-angle="90">🌗 90° Chuyển</button>
+    <button class="btn-hud" data-angle="180">🌌 180° Bão</button>
+  </div>
+  <div class="drag-hint">Giữ và kéo ngang để xoay bản đồ (0° Sáng Nắng – 180° Bão) • Nhấn mốc để chọn khu vực</div>
+
+  <!-- SETTINGS & 10 ZONES DRAWER -->
+  <aside id="settings-panel">
+    <div class="panel-title">Bản Đồ Rừng & Cài Đặt</div>
+    <p class="panel-desc">Nhấn vào từng khu vực bên dưới hoặc chạm thẳng vào cột mốc trên bản đồ 3D để mở nội dung.</p>
+
+    <div class="setting-group">
+      <span class="setting-label">Chất lượng đồ họa:</span>
+      <div class="btn-row" id="quality-group">
+        <button class="btn-hud" data-quality="high">High</button>
+        <button class="btn-hud active" data-quality="balanced">Balanced</button>
+        <button class="btn-hud" data-quality="perf">Performance</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Giao diện thẻ đọc:</span>
+      <div class="btn-row" id="theme-group">
+        <button class="btn-hud active" data-theme="warm">Kem ấm</button>
+        <button class="btn-hud" data-theme="white">Trắng sáng</button>
+        <button class="btn-hud" data-theme="dark">Tối</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">10 Khu Vực Thiên Nhiên (Click để Zoom):</span>
+      <div class="zone-grid" id="zone-list"></div>
+    </div>
+  </aside>
+
+  <!-- STORY & PRESENTATION CARD -->
+  <section id="story-card">
+    <div class="card-header-flex">
+      <div class="zone-thumb" id="zone-thumb"></div>
+      <div class="card-title-wrap">
+        <div class="card-meta">
+          <span id="card-zone-name">Khu 1 • Đỉnh Núi</span>
+          <span class="card-badge" id="card-tag">Núi</span>
+        </div>
+        <h2 class="card-title" id="card-title">Đỉnh Núi Cao Sương Mù</h2>
+      </div>
+    </div>
+
+    <div class="editor-bar">
+      <span>Khung nội dung thuyết trình riêng:</span>
+      <span class="save-status" id="save-status">Đã lưu</span>
+    </div>
+    <textarea id="speech-input" placeholder="Viết hoặc chỉnh sửa lời thuyết trình cho khu vực này..."></textarea>
+
+    <div class="note-actions">
+      <button class="btn-note" id="save-note-btn">Lưu nội dung</button>
+      <button class="btn-note secondary" id="reset-note-btn">Khôi phục gợi ý</button>
+    </div>
+
+    <div class="card-footer">
+      <button class="nav-btn" id="prev-zone-btn">← Khu trước</button>
+      <span class="zone-counter" id="zone-counter">Khu 1 / 10</span>
+      <button class="nav-btn" id="next-zone-btn">Khu tiếp →</button>
+    </div>
+  </section>
+
+  <!-- THREE.JS CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const ZONES_DATA = [
+      {
+        zone: 1, name: "Khu 1 • Đỉnh Núi Cao", short: "Đỉnh Núi", tag: "Núi",
+        title: "Đỉnh Núi Sương Mù",
+        pos: [-8.5, 4.3, -7.2], orbColor: 0x64748b,
+        colors: ["#334155", "#94a3b8", "#bae6fd"],
+        defaultSpeech: "Đứng ở đỉnh núi cao nhất bản đồ, ta bao quát toàn cảnh cánh rừng. Núi cao giữ vai trò chắn gió, tích tụ mây ẩm và là điểm khởi đầu của nhiều nguồn nước tự nhiên."
+      },
+      {
+        zone: 2, name: "Khu 2 • Sườn Núi Đá", short: "Sườn Núi", tag: "Núi",
+        title: "Sườn Núi & Vách Đá Xanh",
+        pos: [-4.2, 2.2, -9.0], orbColor: 0x78716c,
+        colors: ["#57534e", "#a8a29e", "#dcfce7"],
+        defaultSpeech: "Sườn núi là dải chuyển tiếp dốc đứng, nơi những loài cây bám đá kiên cường vươn lên giữ đất chống xói mòn mỗi khi mưa lớn kéo về."
+      },
+      {
+        zone: 3, name: "Khu 3 • Hang Động Ngầm", short: "Hang Động", tag: "Hang động",
+        title: "Hang Động Thạch Nhũ Lặng Im",
+        pos: [-9.8, 1.4, 1.8], orbColor: 0x0f766e,
+        colors: ["#1e293b", "#0f766e", "#99f6e4"],
+        defaultSpeech: "Bên dưới lớp đá là hang động mát lạnh, nơi dòng nước ngầm bào mòn và kiến tạo nên không gian tĩnh lặng, lưu giữ dấu tích địa chất lâu đời."
+      },
+      {
+        zone: 4, name: "Khu 4 • Suối Nguồn Trong", short: "Suối", tag: "Suối",
+        title: "Dòng Suối Len Lỏi Đá Cuội",
+        pos: [-1.8, 0.5, 3.2], orbColor: 0x0284c7,
+        colors: ["#0369a1", "#38bdf8", "#e0f2fe"],
+        defaultSpeech: "Dòng suối trong vắt chảy qua bản đồ mang theo nguồn nước mát lành, kết nối các khu rừng và nuôi dưỡng hệ sinh vật thủy sinh phong phú."
+      },
+      {
+        zone: 5, name: "Khu 5 • Thác Nước Trắng", short: "Thác Suối", tag: "Suối",
+        title: "Thác Nước Tung Bọt Giữa Rừng",
+        pos: [2.8, 1.6, -6.5], orbColor: 0x06b6d4,
+        colors: ["#0e7490", "#67e8f9", "#ecfeff"],
+        defaultSpeech: "Thác nước đổ xuống từ độ cao tạo nên luồng gió mát và hơi nước mịn màng, giúp điều hòa khí hậu cho cả khu vực xung quanh."
+      },
+      {
+        zone: 6, name: "Khu 6 • Lối Mòn Mặt Đất", short: "Mặt Đất", tag: "Mặt đất",
+        title: "Lớp Đất Rừng Giàu Phù Sa",
+        pos: [0.4, 0.4, 8.0], orbColor: 0x65a30d,
+        colors: ["#3f6212", "#84cc16", "#fef9c3"],
+        defaultSpeech: "Mặt đất rừng với lớp lá rụng và mùn hữu cơ là nơi ươm mầm sự sống, giữ ẩm và cung cấp dưỡng chất cho cây xanh phát triển."
+      },
+      {
+        zone: 7, name: "Khu 7 • Đồng Cỏ Hoa Dại", short: "Đồng Cỏ", tag: "Mặt đất",
+        title: "Thảm Cỏ Nắng & Hoa Dại",
+        pos: [7.8, 0.5, 5.8], orbColor: 0x84cc16,
+        colors: ["#4d7c0f", "#a3e635", "#fef08a"],
+        defaultSpeech: "Khoảng đồng cỏ ngập nắng là nơi hội tụ của hoa dại, côn trùng thụ phấn và các loài cỏ xanh mướt tạo nên nét tươi sáng cho bản đồ."
+      },
+      {
+        zone: 8, name: "Khu 8 • Đầm Lầy Ven Rừng", short: "Đầm Lầy", tag: "Đất ngập nước",
+        title: "Đầm Lầy Lọc Nước Tự Nhiên",
+        pos: [9.4, 0.4, -1.8], orbColor: 0x0d9488,
+        colors: ["#115e59", "#2dd4bf", "#ccfbf1"],
+        defaultSpeech: "Đầm lầy đóng vai trò điều tiết lượng nước dư thừa, lọc sạch tự nhiên và là mái nhà bình yên cho nhiều loài chim nước, lưỡng cư."
+      },
+      {
+        zone: 9, name: "Khu 9 • Tán Rừng Rậm Xanh", short: "Rừng Rậm", tag: "Rừng rậm",
+        title: "Vòm Tán Rừng Già Che Chở",
+        pos: [4.2, 2.0, 1.4], orbColor: 0x15803d,
+        colors: ["#14532d", "#22c55e", "#bbf7d0"],
+        defaultSpeech: "Tầng cây cao tạo thành mái vòm xanh mát, che nắng gắt và là nơi cư trú của nhiều loài chim rừng cùng thảm thực vật tầng dưới."
+      },
+      {
+        zone: 10, name: "Khu 10 • Bầu Trời & Mây", short: "Bầu Trời", tag: "Bầu trời",
+        title: "Bầu Trời Rộng Mở & Mây Trôi",
+        pos: [0.0, 9.2, -2.2], orbColor: 0xf59e0b,
+        colors: ["#0284c7", "#7dd3fc", "#fef08a"],
+        defaultSpeech: "Trên cùng là bầu trời biến đổi theo từng góc xoay: từ nắng ấm ban mai, hoàng hôn chuyển giao đến cơn mưa bão rèn giũa sức sống thiên nhiên."
+      }
+    ];
+
+    const STORAGE_KEY = "rung_3d_10_khu_thuyet_trinh_v1";
+    let customSpeeches = {};
+    try {
+      customSpeeches = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (e) { customSpeeches = {}; }
+
+    function getSpeechText(idx) {
+      const id = ZONES_DATA[idx].zone;
+      return Object.prototype.hasOwnProperty.call(customSpeeches, id)
+        ? customSpeeches[id]
+        : ZONES_DATA[idx].defaultSpeech;
+    }
+
+    function updateIllustration(z) {
+      const [c1, c2, c3] = z.colors;
+      document.getElementById('zone-thumb').innerHTML = `
+        <svg viewBox="0 0 120 96" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="96" fill="${c3}"/>
+          <circle cx="95" cy="20" r="10" fill="#fde047"/>
+          <polygon points="0,78 40,30 80,78" fill="${c1}"/>
+          <polygon points="44,78 84,26 120,78" fill="${c2}"/>
+          <rect x="0" y="72" width="120" height="24" fill="${c1}"/>
+          <circle cx="25" cy="72" r="10" fill="#22c55e"/>
+          <circle cx="62" cy="74" r="8" fill="#16a34a"/>
+          <circle cx="96" cy="71" r="11" fill="#4ade80"/>
+        </svg>
+      `;
+    }
+
+    // KHỞI TẠO THREE.JS
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x87ceeb, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 400);
+    camera.position.set(0, 15, 33);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // ÁNH SÁNG
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff3d1, 1.45);
+    sunLight.position.set(25, 40, 20);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    scene.add(sunLight);
+
+    const lightningLight = new THREE.PointLight(0xa5f3fc, 0, 120);
+    lightningLight.position.set(-15, 35, -10);
+    scene.add(lightningLight);
+
+    // MẶT BIỂN BAO QUANH BẢN ĐỒ RỪNG (CÓ SÓNG CHUYỂN ĐỘNG)
+    const seaGeo = new THREE.PlaneGeometry(260, 260, 48, 48);
+    seaGeo.rotateX(-Math.PI / 2);
+    const seaMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7, roughness: 0.28, metalness: 0.35, flatShading: true
+    });
+    const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+    seaMesh.position.y = -0.8;
+    seaMesh.receiveShadow = true;
+    scene.add(seaMesh);
+
+    // NHÓM BẢN ĐỒ RỪNG 10 KHU VỰC
+    const forestGroup = new THREE.Group();
+    scene.add(forestGroup);
+
+    const islandGeo = new THREE.CylinderGeometry(16.5, 18.2, 1.8, 48);
+    const islandMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+    const islandMesh = new THREE.Mesh(islandGeo, islandMat);
+    islandMesh.position.y = -0.2;
+    islandMesh.receiveShadow = true;
+    forestGroup.add(islandMesh);
+
+    // Dòng suối chảy qua bản đồ
+    const streamMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.2, 22),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.3 })
+    );
+    streamMesh.position.set(-0.4, 0.72, 0.2);
+    streamMesh.rotation.y = 0.24;
+    forestGroup.add(streamMesh);
+
+    // Đỉnh núi & sườn núi 3D
+    const peakMain = new THREE.Mesh(
+      new THREE.ConeGeometry(5.2, 5.0, 7),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9, flatShading: true })
+    );
+    peakMain.position.set(-8.5, 2.8, -7.2);
+    peakMain.castShadow = true;
+    forestGroup.add(peakMain);
+
+    const peakSub = new THREE.Mesh(
+      new THREE.ConeGeometry(3.8, 3.0, 6),
+      new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9, flatShading: true })
+    );
+    peakSub.position.set(-4.2, 1.8, -9.0);
+    peakSub.castShadow = true;
+    forestGroup.add(peakSub);
+
+    // Cây rừng trang trí xung quanh bản đồ
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75, flatShading: true });
+    for (let i = 0; i < 32; i++) {
+      const ang = (i / 32) * Math.PI * 2;
+      const rad = 5.2 + (i % 4) * 2.5;
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      if (Math.abs(x + 0.4) < 2.0) continue;
+
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 1.2, 6), trunkMat);
+      trunk.position.y = 1.2;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.2, 7), foliageMat);
+      crown.position.y = 2.6;
+      crown.castShadow = true;
+      tree.add(trunk, crown);
+      tree.position.set(x, 0, z);
+      forestGroup.add(tree);
+    }
+
+    // 10 CỘT MỐC CHỌN KHU VỰC TRÊN BẢN ĐỒ
+    const markers = [];
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    ZONES_DATA.forEach((z, idx) => {
+      const holder = new THREE.Group();
+      holder.position.set(z.pos[0], z.pos[1], z.pos[2]);
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.66, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: z.orbColor, emissive: 0x4ade80, emissiveIntensity: 0.5, roughness: 0.3
+        })
+      );
+      orb.castShadow = true;
+      orb.userData.zoneIdx = idx;
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.12, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -0.35;
+
+      holder.add(orb, ring);
+      forestGroup.add(holder);
+      markers.push({ holder, orb, ring, baseY: z.pos[1] });
+    });
+
+    // HẠT MƯA (CHO CHẾ ĐỘ BÃO 180°)
+    const rainCount = 900;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainPos = new Float32Array(rainCount * 3);
+    for (let i = 0; i < rainCount; i++) {
+      rainPos[i * 3] = (Math.random() - 0.5) * 70;
+      rainPos[i * 3 + 1] = Math.random() * 45;
+      rainPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.PointsMaterial({
+      color: 0xbae6fd, size: 0.22, transparent: true, opacity: 0
+    });
+    const rainSystem = new THREE.Points(rainGeo, rainMat);
+    scene.add(rainSystem);
+
+    // CHIM BAY (CHO CHẾ ĐỘ SÁNG 0°)
+    const birds = [];
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+    for (let i = 0; i < 6; i++) {
+      const bird = new THREE.Group();
+      const wingGeo = new THREE.PlaneGeometry(0.7, 0.22);
+      const leftW = new THREE.Mesh(wingGeo, birdMat);
+      leftW.position.x = -0.35;
+      const rightW = new THREE.Mesh(wingGeo, birdMat);
+      rightW.position.x = 0.35;
+      bird.add(leftW, rightW);
+      bird.userData = {
+        angle: (i / 6) * Math.PI * 2,
+        radius: 9 + (i % 3) * 3.5,
+        height: 13 + (i % 4) * 2.2,
+        speed: 0.4 + (i % 2) * 0.15,
+        leftW, rightW
+      };
+      scene.add(bird);
+      birds.push(bird);
+    }
+
+    // ĐIỀU KHIỂN CAMERA & GÓC XOAY (0° -> 180°)
+    let currentAngleDeg = 0;
+    let targetAngleDeg = 0;
+    let targetCamY = 14;
+    let targetCamDist = 31;
+    let targetLook = new THREE.Vector3(0, 2, 0);
+    let currentZoneIndex = 0;
+    let isDragging = false;
+    let movedWhileDrag = false;
+    let prevX = 0;
+    let startX = 0, startY = 0;
+
+    const statusEl = document.getElementById('angle-status');
+    const weatherBtns = document.querySelectorAll('.weather-bar .btn-hud');
+
+    function updateWeatherUI(deg) {
+      const rounded = Math.round(deg);
+      if (rounded < 45) {
+        statusEl.textContent = `${rounded}° • Mặt Sáng — Nắng Ấm Rừng Xanh`;
+      } else if (rounded < 135) {
+        statusEl.textContent = `${rounded}° • Chuyển Giao — Hoàng Hôn Cánh Rừng`;
+      } else {
+        statusEl.textContent = `${rounded}° • Mặt Tối — Mưa Bão Rừng Sâu`;
+      }
+      weatherBtns.forEach(btn => {
+        const bAngle = Number(btn.dataset.angle);
+        btn.classList.toggle('active', Math.abs(rounded - bAngle) <= 30);
+      });
+    }
+
+    // KÉO NGANG ĐỂ XOAY + CHẠM MỐC ĐỂ MỞ KHU VỰC
+    container.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      movedWhileDrag = false;
+      prevX = e.clientX;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) movedWhileDrag = true;
+      const dx = e.clientX - prevX;
+      prevX = e.clientX;
+      targetAngleDeg = Math.max(0, Math.min(180, targetAngleDeg + dx * 0.35));
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (isDragging && !movedWhileDrag) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(markers.map(m => m.orb));
+        if (hits.length > 0) {
+          selectZone(hits[0].object.userData.zoneIdx);
+        }
+      }
+      isDragging = false;
+    });
+
+    weatherBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        targetAngleDeg = Number(btn.dataset.angle);
+      });
+    });
+
+    // DANH SÁCH 10 KHU VỰC
+    const zoneListEl = document.getElementById('zone-list');
+    ZONES_DATA.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'zone-btn' + (idx === 0 ? ' active' : '');
+      btn.innerHTML = `<span>Khu ${item.zone}</span>${item.short}`;
+      btn.addEventListener('click', () => selectZone(idx));
+      zoneListEl.appendChild(btn);
+    });
+
+    const speechInput = document.getElementById('speech-input');
+    const saveStatus = document.getElementById('save-status');
+
+    function selectZone(idx) {
+      currentZoneIndex = idx;
+      const data = ZONES_DATA[idx];
+      document.getElementById('card-zone-name').textContent = data.name;
+      document.getElementById('card-tag').textContent = data.tag;
+      document.getElementById('card-title').textContent = data.title;
+      document.getElementById('zone-counter').textContent = `Khu ${data.zone} / 10`;
+      document.getElementById('prev-zone-btn').disabled = idx === 0;
+      document.getElementById('next-zone-btn').disabled = idx === ZONES_DATA.length - 1;
+
+      speechInput.value = getSpeechText(idx);
+      saveStatus.textContent = Object.prototype.hasOwnProperty.call(customSpeeches, data.zone) ? "Đã lưu bản sửa" : "Gợi ý mẫu";
+      updateIllustration(data);
+
+      document.querySelectorAll('.zone-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      markers.forEach((m, i) => {
+        m.orb.material.emissiveIntensity = i === idx ? 1.3 : 0.35;
+        m.orb.scale.setScalar(i === idx ? 1.28 : 1.0);
+      });
+
+      targetLook.set(data.pos[0], data.pos[1] + 0.5, data.pos[2]);
+      targetCamY = Math.max(6.5, data.pos[1] + 5.5);
+      targetCamDist = 17.5;
+    }
+
+    document.getElementById('save-note-btn').addEventListener('click', () => {
+      const id = ZONES_DATA[currentZoneIndex].zone;
+      customSpeeches[id] = speechInput.value;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customSpeeches)); } catch (e) {}
+      saveStatus.textContent = "Đã lưu!";
+    });
+
+    speechInput.addEventListener('input', () => {
+      const id = ZONES_DATA[currentZoneIndex].zone;
+      customSpeeches[id] = speechInput.value;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customSpeeches)); } catch (e) {}
+      saveStatus.textContent = "Tự động lưu";
+    });
+
+    document.getElementById('reset-note-btn').addEventListener('click', () => {
+      const item = ZONES_DATA[currentZoneIndex];
+      delete customSpeeches[item.zone];
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customSpeeches)); } catch (e) {}
+      speechInput.value = item.defaultSpeech;
+      saveStatus.textContent = "Đã khôi phục gợi ý";
+    });
+
+    document.getElementById('prev-zone-btn').addEventListener('click', () => {
+      if (currentZoneIndex > 0) selectZone(currentZoneIndex - 1);
+    });
+    document.getElementById('next-zone-btn').addEventListener('click', () => {
+      if (currentZoneIndex < ZONES_DATA.length - 1) selectZone(currentZoneIndex + 1);
+    });
+
+    document.getElementById('reset-cam-btn').addEventListener('click', () => {
+      targetAngleDeg = 0;
+      targetLook.set(0, 2, 0);
+      targetCamY = 14;
+      targetCamDist = 31;
+    });
+
+    const introOverlay = document.getElementById('intro-overlay');
+    function closeIntro() {
+      introOverlay.classList.add('hidden');
+      targetCamY = 14;
+      targetCamDist = 29;
+      targetLook.set(0, 2, 0);
+    }
+    document.getElementById('start-btn').addEventListener('click', closeIntro);
+    document.getElementById('skip-btn').addEventListener('click', closeIntro);
+
+    const settingsPanel = document.getElementById('settings-panel');
+    const togglePanelBtn = document.getElementById('toggle-panel-btn');
+    togglePanelBtn.addEventListener('click', () => {
+      settingsPanel.classList.toggle('collapsed');
+      togglePanelBtn.classList.toggle('active', !settingsPanel.classList.contains('collapsed'));
+    });
+
+    document.querySelectorAll('#quality-group .btn-hud').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#quality-group .btn-hud').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const q = btn.dataset.quality;
+        if (q === 'high') {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          renderer.shadowMap.enabled = true;
+        } else if (q === 'balanced') {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+          renderer.shadowMap.enabled = true;
+        } else {
+          renderer.setPixelRatio(1);
+          renderer.shadowMap.enabled = false;
+        }
+      });
+    });
+
+    document.querySelectorAll('#theme-group .btn-hud').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#theme-group .btn-hud').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.classList.remove('theme-white', 'theme-dark');
+        if (btn.dataset.theme === 'white') document.body.classList.add('theme-white');
+        if (btn.dataset.theme === 'dark') document.body.classList.add('theme-dark');
+      });
+    });
+
+    selectZone(0);
+    if (window.innerWidth < 640) {
+      settingsPanel.classList.add('collapsed');
+      togglePanelBtn.classList.remove('active');
+    }
+
+    // MÀU SẮC CHUYỂN TIẾP 0° -> 90° -> 180°
+    const skyDay = new THREE.Color(0x7dd3fc);
+    const skySunset = new THREE.Color(0xf97316);
+    const skyStorm = new THREE.Color(0x090d16);
+
+    const seaDay = new THREE.Color(0x0284c7);
+    const seaSunset = new THREE.Color(0x1e3a8a);
+    const seaStorm = new THREE.Color(0x0f172a);
+
+    const groundDay = new THREE.Color(0x16a34a);
+    const groundStorm = new THREE.Color(0x064e3b);
+
+    const clock = new THREE.Clock();
+    const currentLook = new THREE.Vector3(0, 2, 0);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      currentAngleDeg += (targetAngleDeg - currentAngleDeg) * 0.08;
+      updateWeatherUI(currentAngleDeg);
+      const factor = currentAngleDeg / 180;
+
+      const skyColor = new THREE.Color();
+      const seaColor = new THREE.Color();
+      if (factor < 0.5) {
+        const f = factor * 2;
+        skyColor.lerpColors(skyDay, skySunset, f);
+        seaColor.lerpColors(seaDay, seaSunset, f);
+      } else {
+        const f = (factor - 0.5) * 2;
+        skyColor.lerpColors(skySunset, skyStorm, f);
+        seaColor.lerpColors(seaSunset, seaStorm, f);
+      }
+      scene.background = skyColor;
+      scene.fog.color.copy(skyColor);
+      seaMat.color.copy(seaColor);
+      islandMat.color.lerpColors(groundDay, groundStorm, factor);
+
+      sunLight.intensity = 1.45 * (1 - factor * 0.82);
+      ambientLight.intensity = 0.68 * (1 - factor * 0.65);
+
+      if (factor > 0.75 && Math.random() < 0.015) {
+        lightningLight.intensity = 4.5;
+      } else {
+        lightningLight.intensity *= 0.82;
+      }
+
+      rainMat.opacity = Math.max(0, (factor - 0.45) * 1.3);
+      if (rainMat.opacity > 0.02) {
+        const pos = rainGeo.attributes.position.array;
+        for (let i = 0; i < rainCount; i++) {
+          pos[i * 3 + 1] -= 0.75;
+          if (pos[i * 3 + 1] < 0) pos[i * 3 + 1] = 45;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+
+      const waveAmp = 0.25 + factor * 0.75;
+      const waveSpeed = 1.6 + factor * 2.2;
+      const sPos = seaGeo.attributes.position;
+      for (let i = 0; i < sPos.count; i++) {
+        const x = sPos.getX(i);
+        const z = sPos.getZ(i);
+        const y = Math.sin(x * 0.15 + t * waveSpeed) * Math.cos(z * 0.15 + t * waveSpeed) * waveAmp;
+        sPos.setY(i, y);
+      }
+      sPos.needsUpdate = true;
+
+      markers.forEach((m, i) => {
+        m.holder.position.y = m.baseY + Math.sin(t * 2.2 + i) * 0.15;
+        m.ring.rotation.z = t * 1.1;
+      });
+
+      birds.forEach(b => {
+        b.visible = factor < 0.65;
+        const d = b.userData;
+        const a = d.angle + t * d.speed;
+        b.position.set(Math.cos(a) * d.radius, d.height + Math.sin(t * 2 + d.angle) * 0.6, Math.sin(a) * d.radius);
+        b.rotation.y = -a;
+        const flap = Math.sin(t * 8 + d.angle) * 0.45;
+        d.leftW.rotation.z = flap;
+        d.rightW.rotation.z = -flap;
+      });
+
+      const rad = THREE.MathUtils.degToRad(currentAngleDeg);
+      const desiredX = Math.sin(rad) * targetCamDist;
+      const desiredZ = Math.cos(rad) * targetCamDist;
+      camera.position.x += (desiredX - camera.position.x) * 0.08;
+      camera.position.z += (desiredZ - camera.position.z) * 0.08;
+      camera.position.y += (targetCamY - camera.position.y) * 0.08;
+
+      currentLook.lerp(targetLook, 0.08);
+      camera.lookAt(currentLook);
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
